@@ -27,7 +27,12 @@ import {
 } from "deepagents";
 
 import { getAuthCredentials } from "./auth.js";
-import { DEFAULT_MAX_OUTPUT_BYTES, runCommand } from "./exec.js";
+import {
+  DEFAULT_MAX_OUTPUT_BYTES,
+  readFileViaExec,
+  runCommand,
+  writeFileViaExec,
+} from "./exec.js";
 import { SpritesSandboxError, type SpritesSandboxOptions } from "./types.js";
 
 /** Default working directory inside a Sprite. */
@@ -343,8 +348,9 @@ export class SpritesSandbox extends BaseSandbox {
   /**
    * Upload files to the sandbox.
    *
-   * Files are written via the Sprites filesystem API. Parent directories
-   * are created automatically. Relative paths are resolved against the
+   * Files are written through exec, so they are owned by the same user that
+   * commands run as (the filesystem API on Sprites 2 writes them as root).
+   * Parent directories are created automatically. Relative paths are resolved against the
    * sandbox working directory.
    *
    * @param files - Array of [path, content] tuples to upload
@@ -363,13 +369,17 @@ export class SpritesSandbox extends BaseSandbox {
     files: Array<[string, Uint8Array]>,
   ): Promise<FileUploadResponse[]> {
     const sprite = this.instance; // Throws if not initialized
-    const fs = sprite.filesystem(this.#workdir);
     const results: FileUploadResponse[] = [];
 
     for (const [path, content] of files) {
       try {
-        await fs.writeFile(path, Buffer.from(content));
-        results.push({ path, error: null });
+        const error = await writeFileViaExec(
+          sprite,
+          path,
+          content,
+          this.#workdir,
+        );
+        results.push({ path, error });
       } catch (error) {
         results.push({ path, error: this.#mapError(error) });
       }
@@ -383,7 +393,8 @@ export class SpritesSandbox extends BaseSandbox {
    *
    * Each file is read individually, allowing partial success when some
    * files exist and others don't. Relative paths are resolved against the
-   * sandbox working directory.
+   * sandbox working directory. Files are read through exec rather than the
+   * filesystem API, which Sprites 2 does not serve for reads.
    *
    * @param paths - Array of file paths to download
    * @returns Download result for each file, with content or error
@@ -402,17 +413,16 @@ export class SpritesSandbox extends BaseSandbox {
    */
   async downloadFiles(paths: string[]): Promise<FileDownloadResponse[]> {
     const sprite = this.instance; // Throws if not initialized
-    const fs = sprite.filesystem(this.#workdir);
     const results: FileDownloadResponse[] = [];
 
     for (const path of paths) {
       try {
-        const buffer = await fs.readFile(path, null);
-        results.push({
-          path,
-          content: new Uint8Array(buffer),
-          error: null,
-        });
+        const result = await readFileViaExec(sprite, path, this.#workdir);
+        results.push(
+          "content" in result
+            ? { path, content: result.content, error: null }
+            : { path, content: null, error: result.error },
+        );
       } catch (error) {
         results.push({
           path,
