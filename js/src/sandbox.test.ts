@@ -6,19 +6,12 @@ import {
   createSpritesSandboxFactory,
   createSpritesSandboxFactoryFromSandbox,
 } from "./index.js";
-import { FilesystemError } from "@fly/sprites";
-import { fakeCommand } from "./test-utils.js";
+import { fakeCommand, type FakeCommand } from "./test-utils.js";
 
-const { mockFilesystem, mockSprite, mockClient } = vi.hoisted(() => {
-  const mockFilesystem = {
-    writeFile: vi.fn(),
-    readFile: vi.fn(),
-  };
-
+const { mockSprite, mockClient } = vi.hoisted(() => {
   const mockSprite = {
     name: "mock-sprite",
     spawn: vi.fn(),
-    filesystem: vi.fn(() => mockFilesystem),
     delete: vi.fn(),
     createCheckpoint: vi.fn(),
     restoreCheckpoint: vi.fn(),
@@ -31,7 +24,7 @@ const { mockFilesystem, mockSprite, mockClient } = vi.hoisted(() => {
     listAllSprites: vi.fn(),
   };
 
-  return { mockFilesystem, mockSprite, mockClient };
+  return { mockSprite, mockClient };
 });
 
 vi.mock("@fly/sprites", () => {
@@ -108,9 +101,6 @@ describe("SpritesSandbox", () => {
     mockClient.createSprite.mockResolvedValue(mockSprite);
     mockClient.getSprite.mockResolvedValue(mockSprite);
     mockSprite.spawn.mockImplementation(() => fakeCommand([{ exit: 0 }]));
-    mockSprite.filesystem.mockReturnValue(mockFilesystem);
-    mockFilesystem.writeFile.mockResolvedValue(undefined);
-    mockFilesystem.readFile.mockResolvedValue(Buffer.from("content"));
     mockSprite.delete.mockResolvedValue(undefined);
   });
 
@@ -216,16 +206,22 @@ describe("SpritesSandbox", () => {
       });
       await sandbox.initialize();
 
-      expect(mockFilesystem.writeFile).toHaveBeenCalledWith(
+      const [file, args, opts] = mockSprite.spawn.mock.calls[0];
+      expect([file, args[0], args[2], args[3], opts]).toEqual([
+        "bash",
+        "-c",
+        "bash",
         "main.js",
-        Buffer.from("console.log('hi')"),
+        { cwd: "/home/sprite" },
+      ]);
+      const cmd = mockSprite.spawn.mock.results[0].value as FakeCommand;
+      expect(Buffer.concat(cmd.stdinData).toString()).toBe(
+        "console.log('hi')",
       );
     });
 
     it("should throw when initial file upload fails", async () => {
-      mockFilesystem.writeFile.mockRejectedValue(
-        new FilesystemError("denied", "EACCES", "main.js"),
-      );
+      mockSprite.spawn.mockImplementation(() => fakeCommand([{ exit: 5 }]));
       const sandbox = new SpritesSandbox({
         initialFiles: { "main.js": "console.log('hi')" },
       });
@@ -339,7 +335,7 @@ describe("SpritesSandbox", () => {
   });
 
   describe("uploadFiles", () => {
-    it("should upload files via the filesystem API", async () => {
+    it("should write each file through exec, piping content to stdin", async () => {
       const sandbox = await SpritesSandbox.create();
       const encoder = new TextEncoder();
 
@@ -348,85 +344,116 @@ describe("SpritesSandbox", () => {
         ["dir/b.txt", encoder.encode("bbb")],
       ]);
 
-      expect(mockSprite.filesystem).toHaveBeenCalledWith("/home/sprite");
       expect(results).toEqual([
         { path: "a.txt", error: null },
         { path: "dir/b.txt", error: null },
       ]);
+      const calls = mockSprite.spawn.mock.calls;
+      expect(calls.map(([, args]) => args[3])).toEqual(["a.txt", "dir/b.txt"]);
+      expect(calls.every(([, , opts]) => opts.cwd === "/home/sprite")).toBe(
+        true,
+      );
+      const written = mockSprite.spawn.mock.results.map((r) =>
+        Buffer.concat((r.value as FakeCommand).stdinData).toString(),
+      );
+      expect(written).toEqual(["aaa", "bbb"]);
     });
 
-    it("should report partial failures", async () => {
-      mockFilesystem.writeFile
-        .mockResolvedValueOnce(undefined)
-        .mockRejectedValueOnce(new FilesystemError("denied", "EACCES", "b"));
+    it("should map script exit codes to errors", async () => {
+      mockSprite.spawn
+        .mockImplementationOnce(() => fakeCommand([{ exit: 0 }]))
+        .mockImplementationOnce(() => fakeCommand([{ exit: 5 }]))
+        .mockImplementationOnce(() => fakeCommand([{ exit: 4 }]));
 
       const sandbox = await SpritesSandbox.create();
-      const encoder = new TextEncoder();
+      const bytes = new TextEncoder().encode("x");
 
       const results = await sandbox.uploadFiles([
-        ["a.txt", encoder.encode("aaa")],
-        ["b.txt", encoder.encode("bbb")],
+        ["a.txt", bytes],
+        ["/etc/b.txt", bytes],
+        ["dir", bytes],
       ]);
 
-      expect(results[0].error).toBeNull();
-      expect(results[1].error).toBe("permission_denied");
+      expect(results.map((r) => r.error)).toEqual([
+        null,
+        "permission_denied",
+        "is_directory",
+      ]);
+    });
+
+    it("should report a failed connection as an error for that file", async () => {
+      mockSprite.spawn.mockImplementationOnce(() =>
+        fakeCommand([{ error: new Error("connection lost") }]),
+      );
+
+      const sandbox = await SpritesSandbox.create();
+      const results = await sandbox.uploadFiles([
+        ["a.txt", new TextEncoder().encode("x")],
+        ["b.txt", new TextEncoder().encode("y")],
+      ]);
+
+      expect(results[0].error).toBe("invalid_path");
+      expect(results[1].error).toBeNull();
     });
   });
 
   describe("downloadFiles", () => {
-    it("should download file contents", async () => {
-      mockFilesystem.readFile.mockResolvedValue(Buffer.from("hello"));
+    it("should read file contents through exec", async () => {
+      mockSprite.spawn.mockImplementation(() =>
+        fakeCommand([{ stdout: "hel" }, { stdout: "lo" }, { exit: 0 }]),
+      );
 
       const sandbox = await SpritesSandbox.create();
       const results = await sandbox.downloadFiles(["a.txt"]);
 
+      expect(mockSprite.spawn.mock.calls[0][1][3]).toBe("a.txt");
       expect(results[0].error).toBeNull();
       expect(new TextDecoder().decode(results[0].content!)).toBe("hello");
     });
 
-    it("should map missing files to file_not_found", async () => {
-      mockFilesystem.readFile
-        .mockResolvedValueOnce(Buffer.from("hello"))
-        .mockRejectedValueOnce(
-          new FilesystemError("no such file", "ENOENT", "missing.txt"),
-        );
+    it("should keep binary content intact", async () => {
+      const bytes = Buffer.from([0, 255, 128, 10, 13]);
+      mockSprite.spawn.mockImplementation(() => {
+        const cmd = fakeCommand([{ exit: 0 }], { auto: false });
+        setImmediate(() => {
+          cmd.stdout.push(bytes);
+          cmd.replay();
+        });
+        return cmd;
+      });
 
       const sandbox = await SpritesSandbox.create();
-      const results = await sandbox.downloadFiles(["a.txt", "missing.txt"]);
+      const [result] = await sandbox.downloadFiles(["blob.bin"]);
+
+      expect(Buffer.from(result.content!)).toEqual(bytes);
+    });
+
+    it("should map script exit codes to errors", async () => {
+      mockSprite.spawn
+        .mockImplementationOnce(() =>
+          fakeCommand([{ stdout: "hello" }, { exit: 0 }]),
+        )
+        .mockImplementationOnce(() => fakeCommand([{ exit: 3 }]))
+        .mockImplementationOnce(() => fakeCommand([{ exit: 4 }]))
+        .mockImplementationOnce(() => fakeCommand([{ exit: 5 }]))
+        .mockImplementationOnce(() => fakeCommand([{ exit: 1 }]));
+
+      const sandbox = await SpritesSandbox.create();
+      const results = await sandbox.downloadFiles([
+        "a.txt",
+        "missing.txt",
+        "dir",
+        "/etc/shadow",
+        "weird",
+      ]);
 
       expect(results[0].error).toBeNull();
-      expect(results[1]).toMatchObject({
-        content: null,
-        error: "file_not_found",
-      });
-    });
-
-    it("should map UNKNOWN-code errors by message", async () => {
-      // The server does not always return a structured code; a missing file
-      // can surface as code UNKNOWN with the raw Go error string.
-      mockFilesystem.readFile.mockRejectedValue(
-        new FilesystemError(
-          "open /home/sprite/missing.txt: no such file or directory",
-          "UNKNOWN",
-          "missing.txt",
-        ),
-      );
-
-      const sandbox = await SpritesSandbox.create();
-      const results = await sandbox.downloadFiles(["missing.txt"]);
-
-      expect(results[0].error).toBe("file_not_found");
-    });
-
-    it("should map directory errors to is_directory", async () => {
-      mockFilesystem.readFile.mockRejectedValue(
-        new FilesystemError("is a directory", "EISDIR", "dir"),
-      );
-
-      const sandbox = await SpritesSandbox.create();
-      const results = await sandbox.downloadFiles(["dir"]);
-
-      expect(results[0].error).toBe("is_directory");
+      expect(results.slice(1)).toEqual([
+        { path: "missing.txt", content: null, error: "file_not_found" },
+        { path: "dir", content: null, error: "is_directory" },
+        { path: "/etc/shadow", content: null, error: "permission_denied" },
+        { path: "weird", content: null, error: "invalid_path" },
+      ]);
     });
   });
 

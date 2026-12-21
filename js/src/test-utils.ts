@@ -5,7 +5,7 @@
  */
 
 import { EventEmitter } from "node:events";
-import { Readable } from "node:stream";
+import { Readable, Writable } from "node:stream";
 
 export type Step =
   | { stdout: string }
@@ -16,6 +16,14 @@ export type Step =
 export class FakeCommand extends EventEmitter {
   readonly stdout = new Readable({ read() {} });
   readonly stderr = new Readable({ read() {} });
+  /** Everything written to stdin. */
+  readonly stdinData: Buffer[] = [];
+  readonly stdin = new Writable({
+    write: (chunk: Buffer, _enc, cb) => {
+      this.stdinData.push(chunk);
+      cb();
+    },
+  });
   readonly kill = vitestFn();
   readonly close = vitestFn();
 
@@ -23,8 +31,9 @@ export class FakeCommand extends EventEmitter {
     super();
   }
 
-  /** Replay the steps now, in this tick. */
+  /** Replay the steps now, in this tick, after announcing `spawn`. */
   replay(): void {
+    this.emit("spawn");
     for (const step of this.steps) {
       if ("stdout" in step) this.stdout.push(Buffer.from(step.stdout));
       else if ("stderr" in step) this.stderr.push(Buffer.from(step.stderr));

@@ -15,6 +15,9 @@ or two, suspends when idle, and can checkpoint and restore its whole state.
   timeout is stopped and returns its output so far with exit code `124`.
 - Output past the size cap (1 MiB by default) is dropped and the result is
   marked `truncated`.
+- `uploadFiles()` and `downloadFiles()` go through exec, not the filesystem
+  API. Sprites 2 doesn't serve filesystem reads, and its filesystem writes
+  create root-owned files that the agent's own commands can't change.
 
 LangChain asked third-party sandbox providers to publish their own packages
 instead of adding them to the Deep Agents monorepos
