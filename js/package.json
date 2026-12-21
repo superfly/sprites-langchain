@@ -1,0 +1,88 @@
+{
+  "name": "@flydotio/langchain-sprites",
+  "version": "0.1.0",
+  "description": "Fly.io Sprites sandbox backend for LangChain Deep Agents",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "clean": "rm -rf dist/ .tsdown/",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:int": "vitest run --mode int"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/superfly/sprites-langchain.git",
+    "directory": "js"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "deepagents",
+    "langgraph",
+    "langchain",
+    "typescript",
+    "llm",
+    "sprites",
+    "fly.io",
+    "sandbox"
+  ],
+  "author": "Fly.io",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/superfly/sprites-langchain/issues"
+  },
+  "homepage": "https://github.com/superfly/sprites-langchain/tree/main/js#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@fly/sprites": "^0.3.0"
+  },
+  "peerDependencies": {
+    "deepagents": ">=1.12.0"
+  },
+  "devDependencies": {
+    "@langchain/anthropic": "^1.6.10",
+    "@langchain/core": "^1.5.6",
+    "@langchain/langgraph": "^1.8.1",
+    "@langchain/langgraph-checkpoint": "^1.2.3",
+    "@langchain/langgraph-sdk": "~1.18.3",
+    "@langchain/openai": "^1.9.0",
+    "@langchain/sandbox-standard-tests": "^2.0.1",
+    "@tsconfig/recommended": "^1.0.13",
+    "@types/node": "^22.0.0",
+    "deepagents": "^1.17.3",
+    "dotenv": "^17.2.3",
+    "langchain": "^1.6.13",
+    "langsmith": "^0.16.1",
+    "tsdown": "^0.22.1",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.18"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/**/*"
+  ],
+  "packageManager": "pnpm@10.28.0"
+}
