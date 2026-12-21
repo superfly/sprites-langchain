@@ -1,5 +1,5 @@
 {
-  "name": "@flydotio/langchain-sprites",
+  "name": "@flydotio/sprites-langchain",
   "version": "0.1.0",
   "description": "Fly.io Sprites sandbox backend for LangChain Deep Agents",
   "main": "./dist/index.cjs",

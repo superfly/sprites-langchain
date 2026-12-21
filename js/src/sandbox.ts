@@ -54,7 +54,7 @@ const DEFAULT_TIMEOUT_SECONDS = 300;
  * ## Basic Usage
  *
  * ```typescript
- * import { SpritesSandbox } from "@flydotio/langchain-sprites";
+ * import { SpritesSandbox } from "@flydotio/sprites-langchain";
  *
  * // Create and initialize a sandbox
  * const sandbox = await SpritesSandbox.create({
@@ -75,7 +75,7 @@ const DEFAULT_TIMEOUT_SECONDS = 300;
  *
  * ```typescript
  * import { createDeepAgent } from "deepagents";
- * import { SpritesSandbox } from "@flydotio/langchain-sprites";
+ * import { SpritesSandbox } from "@flydotio/sprites-langchain";
  *
  * const sandbox = await SpritesSandbox.create();
  *
@@ -798,7 +798,7 @@ export type AsyncSpritesSandboxFactory = () => Promise<SpritesSandbox>;
  *
  * @example
  * ```typescript
- * import { createSpritesSandboxFactory } from "@flydotio/langchain-sprites";
+ * import { createSpritesSandboxFactory } from "@flydotio/sprites-langchain";
  *
  * const factory = createSpritesSandboxFactory({ timeout: 300 });
  *
@@ -841,7 +841,7 @@ export function createSpritesSandboxFactory(
  * import {
  *   SpritesSandbox,
  *   createSpritesSandboxFactoryFromSandbox,
- * } from "@flydotio/langchain-sprites";
+ * } from "@flydotio/sprites-langchain";
  *
  * const sandbox = await SpritesSandbox.create();
  *

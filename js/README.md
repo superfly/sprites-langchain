@@ -1,8 +1,8 @@
-# @flydotio/langchain-sprites
+# @flydotio/sprites-langchain
 
 [Fly.io Sprites](https://fly.io/sprites) sandbox backend for [deepagents](https://www.npmjs.com/package/deepagents). This package provides a `SpritesSandbox` implementation of the `SandboxBackendProtocol`, enabling agents to execute commands, read/write files, and manage isolated sandbox environments using Fly.io's Sprites infrastructure.
 
-[![npm version](https://img.shields.io/npm/v/@flydotio/langchain-sprites.svg)](https://www.npmjs.com/package/@flydotio/langchain-sprites)
+[![npm version](https://img.shields.io/npm/v/@flydotio/sprites-langchain.svg)](https://www.npmjs.com/package/@flydotio/sprites-langchain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## Features
@@ -19,13 +19,13 @@
 
 ```bash
 # npm
-npm install @flydotio/langchain-sprites
+npm install @flydotio/sprites-langchain
 
 # yarn
-yarn add @flydotio/langchain-sprites
+yarn add @flydotio/sprites-langchain
 
 # pnpm
-pnpm add @flydotio/langchain-sprites
+pnpm add @flydotio/sprites-langchain
 ```
 
 ## Authentication Setup
@@ -55,7 +55,7 @@ const sandbox = await SpritesSandbox.create({
 ### Basic Sandbox Operations
 
 ```typescript
-import { SpritesSandbox } from "@flydotio/langchain-sprites";
+import { SpritesSandbox } from "@flydotio/sprites-langchain";
 
 const sandbox = await SpritesSandbox.create();
 
@@ -78,7 +78,7 @@ try {
 ```typescript
 import { createDeepAgent } from "deepagents";
 import { ChatAnthropic } from "@langchain/anthropic";
-import { SpritesSandbox } from "@flydotio/langchain-sprites";
+import { SpritesSandbox } from "@flydotio/sprites-langchain";
 
 const sandbox = await SpritesSandbox.create();
 
@@ -135,7 +135,7 @@ await sandbox.restore(checkpoint.id);
 import {
   createSpritesSandboxFactory,
   createSpritesSandboxFactoryFromSandbox,
-} from "@flydotio/langchain-sprites";
+} from "@flydotio/sprites-langchain";
 
 // A fresh sandbox per invocation (async factory)
 const factory = createSpritesSandboxFactory({ timeout: 300 });
@@ -165,7 +165,7 @@ const backend = createSpritesSandboxFactoryFromSandbox(sandbox);
 All errors are `SpritesSandboxError` instances with a structured `code`:
 
 ```typescript
-import { SpritesSandboxError } from "@flydotio/langchain-sprites";
+import { SpritesSandboxError } from "@flydotio/sprites-langchain";
 
 try {
   await sandbox.execute("some command");

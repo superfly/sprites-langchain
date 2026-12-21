@@ -52,7 +52,7 @@ sandboxStandardTests({
   createSandbox: async (options) =>
     SpritesSandbox.create({
       name: testName(),
-      labels: ["purpose:integration-test", "package:langchain-sprites"],
+      labels: ["purpose:integration-test", "package:sprites-langchain"],
       ...options,
     }),
   closeSandbox: (sandbox) => sandbox.close(),
@@ -68,7 +68,7 @@ describe.skipIf(!hasCredentials)(
       sandbox = await withRetry(() =>
         SpritesSandbox.create({
           name: testName(),
-          labels: ["purpose:integration-test", "package:langchain-sprites"],
+          labels: ["purpose:integration-test", "package:sprites-langchain"],
         }),
       );
     }, TEST_TIMEOUT);
@@ -169,7 +169,7 @@ describe.skipIf(!hasCredentials)("SpritesSandbox initialFiles", () => {
     sandbox = await withRetry(() =>
       SpritesSandbox.create({
         name: testName(),
-        labels: ["purpose:integration-test", "package:langchain-sprites"],
+        labels: ["purpose:integration-test", "package:sprites-langchain"],
         initialFiles: {
           "hello.sh": 'echo "Hello from initialFiles!"',
         },

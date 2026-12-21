@@ -1,5 +1,5 @@
 /**
- * @flydotio/langchain-sprites
+ * @flydotio/sprites-langchain
  *
  * Fly.io Sprites sandbox backend for deepagents.
  *
@@ -11,7 +11,7 @@
  *
  * @example
  * ```typescript
- * import { SpritesSandbox } from "@flydotio/langchain-sprites";
+ * import { SpritesSandbox } from "@flydotio/sprites-langchain";
  * import { createDeepAgent } from "deepagents";
  * import { ChatAnthropic } from "@langchain/anthropic";
  *
