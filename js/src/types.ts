@@ -1,7 +1,7 @@
 /**
  * Type definitions for the Sprites Sandbox backend.
  *
- * This module contains all type definitions for the @flydotio/langchain-sprites
+ * This module contains all type definitions for the @flydotio/sprites-langchain
  * package, including options and error types.
  */
 

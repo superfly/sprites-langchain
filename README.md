@@ -2,7 +2,7 @@
 
 [Fly.io Sprites](https://sprites.dev) sandbox backend for
 [LangChain Deep Agents](https://docs.langchain.com/oss/javascript/deepagents/sandboxes),
-published on npm as [`@flydotio/langchain-sprites`](js).
+published on npm as [`@flydotio/sprites-langchain`](js).
 
 It implements Deep Agents' `SandboxBackendProtocol`, so an agent's shell and
 file tools run inside a Sprite: a persistent Linux VM that starts in a second
